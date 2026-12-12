@@ -1,0 +1,49 @@
+name: Build Godot 4.4.1 Horror (No SSE4.2)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Export Windows (Godot 4.4.1)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch CC0 3D models & PBR textures (Poly Haven)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 tools/fetch_assets.py
+
+      - name: Generate procedural WAV sound effects
+        run: python3 tools/generate_sfx.py
+
+      - name: Setup Godot 4.4.1 (No SSE4.2 required)
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import Godot project resources
+        run: |
+          mkdir -p build/windows
+          godot --headless --import || true
+
+      - name: Export Windows x64 (.exe)
+        run: godot --headless --export-release "Windows Desktop" "build/windows/ShadowsInTheWindows.exe"
+
+      - name: Upload Windows Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowsInTheWindows-Windows-x64
+          path: build/windows/
