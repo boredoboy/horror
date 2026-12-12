@@ -204,6 +204,7 @@ func _process(delta: float) -> void:
 					flash_stun += delta
 					if flash_stun > 1.2:
 						AudioManager.play_sfx("sting_spotted", -4.0)
+						GameState.trigger_subtitle("[Вы спугнули тень лучом фонарика!]")
 						target_win.occupied_by = null
 						state = State.RETREAT
 						timer = 3.2
@@ -211,6 +212,7 @@ func _process(delta: float) -> void:
 
 			if dist < 0.28:
 				if target_win.is_second_floor():
+					GameState.trigger_subtitle("[Скрежет когтей по стене к окну: %s...]" % target_win.label_name)
 					state = State.CLIMB
 				else:
 					_begin_watch(progress, is_nm)
@@ -239,7 +241,8 @@ func _process(delta: float) -> void:
 			tap_timer -= delta
 			if tap_timer <= 0.0:
 				AudioManager.play_sfx_3d("glass_tap", target_win.global_position, -2.0)
-				tap_timer = randf_range(1.6, 3.2)
+				GameState.trigger_subtitle("[Стук в стекло: %s]" % target_win.label_name)
+				tap_timer = randf_range(2.2, 3.8)
 
 			if target_win.is_boarded:
 				_set_eye_color(Color(1.0, 0.88, 0.52), 0.3)
@@ -251,9 +254,10 @@ func _process(delta: float) -> void:
 
 			var sees := _can_see_player(player)
 			if sees:
+				player.spotted_timer = 0.25
 				_set_eye_color(Color(1.0, 0.1, 0.1), 1.8)
-				var rate: float = 44.0 if player.flashlight_on else 22.0
-				if red_scan: rate *= 1.4
+				var rate: float = 40.0 if player.flashlight_on else 20.0
+				if red_scan: rate *= 1.35
 				if not GameState.power_on: rate *= 1.25
 				if player.exposure < 10.0:
 					AudioManager.play_sfx("sting_spotted", -3.0)
@@ -299,6 +303,7 @@ func _process(delta: float) -> void:
 				timer = 3.5
 
 			if _can_see_player(player) and global_position.distance_to(player.global_position) < 9.0:
+				player.spotted_timer = 0.25
 				player.exposure = minf(100.0, player.exposure + 55.0 * delta)
 				if player.exposure >= 100.0 or global_position.distance_to(player.global_position) < 1.35:
 					_catch_player(player, "Тень прорвалась в дом и настигла вас в коридоре!")
@@ -321,6 +326,7 @@ func _begin_watch(progress: float, is_nm: bool) -> void:
 	tap_timer = 1.0
 	red_scan = (progress > 0.20 and randf() < (0.50 if is_nm else 0.32))
 	AudioManager.play_sfx_3d("glass_tap", target_win.global_position, -1.0)
+	GameState.trigger_subtitle("[Кто-то подошёл к окну: %s]" % target_win.label_name)
 
 func _start_breach(player: Node3D) -> void:
 	if target_win.is_boarded:

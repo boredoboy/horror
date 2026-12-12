@@ -33,12 +33,12 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.015, 0.022, 0.04)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.12, 0.15, 0.23)
-	env.ambient_light_energy = 0.44
+	env.ambient_light_color = Color(0.14, 0.17, 0.25)
+	env.ambient_light_energy = 0.48
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.02, 0.03, 0.055)
-	env.fog_density = 0.052
+	env.fog_density = 0.05
 
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -52,6 +52,7 @@ func _setup_environment() -> void:
 
 func _rebuild_world() -> void:
 	if world_root:
+		remove_child(world_root)
 		world_root.queue_free()
 	watchers.clear()
 
@@ -82,14 +83,19 @@ func _rebuild_world() -> void:
 
 	player = PlayerScene.instantiate()
 	world_root.add_child(player)
-	player.global_position = Vector3(-2.5, 0.08, 4.6)
+	player.global_position = Vector3(-2.5, 0.12, 4.4)
 	GameState.player_ref = player
+
+func _capture_mouse_deferred() -> void:
+	if GameState.is_running and not GameState.is_paused and not GameState.is_game_over:
+		get_viewport().gui_release_focus()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_start_game(diff: String) -> void:
 	GameState.reset_session(diff)
 	_rebuild_world()
 	_spawn_watchers(3 if diff == "normal" else 4)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	call_deferred("_capture_mouse_deferred")
 
 func _on_restart_game() -> void:
 	_on_start_game(GameState.difficulty)
@@ -97,7 +103,7 @@ func _on_restart_game() -> void:
 func _on_resume_game() -> void:
 	GameState.is_paused = false
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	call_deferred("_capture_mouse_deferred")
 
 func _spawn_watchers(count: int) -> void:
 	for i in range(count):
@@ -107,7 +113,6 @@ func _spawn_watchers(count: int) -> void:
 		watchers.append(w)
 
 func _process(delta: float) -> void:
-	# Гроза и молнии
 	lightning_timer -= delta
 	if lightning_timer <= 0.0:
 		thunder_light.light_energy = 3.1
@@ -120,7 +125,6 @@ func _process(delta: float) -> void:
 		if thunder_delay <= 0.0:
 			AudioManager.play_sfx("thunder", -4.0)
 
-	# Перезарядка и затухание прожекторов CCTV
 	if GameState.floodlight_cooldown > 0.0:
 		GameState.floodlight_cooldown = maxf(0.0, GameState.floodlight_cooldown - delta)
 	for feed in GameState.cctv_feeds:

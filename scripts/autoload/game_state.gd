@@ -4,13 +4,18 @@ signal power_changed(is_on: bool)
 signal note_collected(title: String, body: String, total_found: int)
 signal game_ended(won: bool, reason: String)
 signal warning_triggered(text: String)
+signal subtitle_triggered(text: String)
 signal cctv_toggled(active: bool)
 signal floodlight_triggered(side_tag: String)
+signal settings_changed()
 
 var difficulty: String = "normal"
 var is_running: bool = false
 var is_paused: bool = false
 var is_game_over: bool = false
+
+var mouse_sensitivity: float = 0.0024
+var shadows_enabled: bool = false
 
 var elapsed_seconds: float = 0.0
 var night_duration: float = 240.0
@@ -22,7 +27,7 @@ var total_notes: int = 5
 var player_ref: Node3D = null
 var windows: Array = []
 var nav_graph: Node = null
-var cctv_feeds: Array = [] # [{ name, side_tag, viewport, light, flash_timer }]
+var cctv_feeds: Array = []
 var floodlight_cooldown: float = 0.0
 
 func _enter_tree() -> void:
@@ -36,6 +41,7 @@ func _ensure_input_map() -> void:
 		"move_right": [KEY_D, KEY_RIGHT],
 		"sprint": [KEY_SHIFT],
 		"crouch": [KEY_C, KEY_CTRL],
+		"jump": [KEY_SPACE],
 		"interact": [KEY_E],
 		"board_window": [KEY_R],
 		"flashlight": [KEY_F],
@@ -55,6 +61,7 @@ func _ensure_input_map() -> void:
 			for kc in bindings[action]:
 				var ev := InputEventKey.new()
 				ev.physical_keycode = kc
+				ev.keycode = kc
 				InputMap.action_add_event(action, ev)
 
 func reset_session(diff: String) -> void:
@@ -108,6 +115,12 @@ func add_note(title: String, body: String) -> void:
 
 func trigger_warning(msg: String) -> void:
 	emit_signal("warning_triggered", msg)
+
+func trigger_subtitle(msg: String) -> void:
+	emit_signal("subtitle_triggered", msg)
+
+func notify_settings_changed() -> void:
+	emit_signal("settings_changed")
 
 func get_time_string() -> String:
 	var progress: float = clampf(elapsed_seconds / night_duration, 0.0, 1.0)

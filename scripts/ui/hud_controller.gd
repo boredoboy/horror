@@ -12,6 +12,9 @@ var vignette_rect: ColorRect
 var vig_mat: ShaderMaterial
 var clock_lbl: Label
 var stats_lbl: Label
+var stealth_lbl: Label
+var cursor_hint_lbl: Label
+var sub_lbl: Label
 var bat_bar: ProgressBar
 var stam_bar: ProgressBar
 var panic_bar: ProgressBar
@@ -35,10 +38,12 @@ var note_body_lbl: Label
 var end_title_lbl: Label
 var end_reason_lbl: Label
 var warn_timer: float = 0.0
+var sub_timer: float = 0.0
 
 func _ready() -> void:
 	_build_ui()
 	GameState.warning_triggered.connect(_on_warning)
+	GameState.subtitle_triggered.connect(_on_subtitle)
 	GameState.note_collected.connect(_on_note_collected)
 	GameState.game_ended.connect(_on_game_ended)
 	GameState.cctv_toggled.connect(_on_cctv_toggled)
@@ -54,31 +59,53 @@ func _build_ui() -> void:
 
 	var tl := VBoxContainer.new()
 	tl.position = Vector2(24, 20)
-	tl.custom_minimum_size = Vector2(240, 0)
+	tl.custom_minimum_size = Vector2(250, 0)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tl)
 
 	var sub := Label.new()
 	sub.text = "ВЫЖИТЬ ДО 06:00"
 	sub.add_theme_font_size_override("font_size", 12)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(sub)
 
 	clock_lbl = Label.new()
 	clock_lbl.text = "00:00"
 	clock_lbl.add_theme_font_size_override("font_size", 32)
+	clock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(clock_lbl)
 
 	stats_lbl = Label.new()
 	stats_lbl.text = "Доски [R]: 0  |  Записки: 0/5"
 	stats_lbl.add_theme_font_size_override("font_size", 13)
+	stats_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(stats_lbl)
+
+	stealth_lbl = Label.new()
+	stealth_lbl.text = "Статус: В ТЕМНОТЕ"
+	stealth_lbl.add_theme_font_size_override("font_size", 13)
+	stealth_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl.add_child(stealth_lbl)
 
 	bat_bar = _add_bar(tl, "Фонарик [F]")
 	stam_bar = _add_bar(tl, "Выносливость [Shift]")
 
 	panic_box = VBoxContainer.new()
 	panic_box.visible = false
+	panic_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(panic_box)
 	panic_bar = _add_bar(panic_box, "Удушье в укрытии")
+
+	cursor_hint_lbl = Label.new()
+	cursor_hint_lbl.text = "Кликните ЛКМ по экрану для поворота мышью (или стрелками ←/→)"
+	cursor_hint_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	cursor_hint_lbl.offset_left = -460; cursor_hint_lbl.offset_right = -20
+	cursor_hint_lbl.offset_top = 18; cursor_hint_lbl.offset_bottom = 45
+	cursor_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cursor_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	cursor_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cursor_hint_lbl.visible = false
+	add_child(cursor_hint_lbl)
 
 	crosshair = ColorRect.new()
 	crosshair.custom_minimum_size = Vector2(6, 6)
@@ -91,10 +118,11 @@ func _build_ui() -> void:
 
 	prompt_lbl = Label.new()
 	prompt_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	prompt_lbl.offset_left = -250; prompt_lbl.offset_right = 250
+	prompt_lbl.offset_left = -260; prompt_lbl.offset_right = 260
 	prompt_lbl.offset_top = 36; prompt_lbl.offset_bottom = 95
 	prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_lbl.add_theme_font_size_override("font_size", 17)
+	prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_lbl.visible = false
 	add_child(prompt_lbl)
 
@@ -104,18 +132,30 @@ func _build_ui() -> void:
 	warn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warn_lbl.add_theme_font_size_override("font_size", 21)
 	warn_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	warn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	warn_lbl.visible = false
 	add_child(warn_lbl)
+
+	sub_lbl = Label.new()
+	sub_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	sub_lbl.offset_top = -95; sub_lbl.offset_bottom = -65
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.add_theme_font_size_override("font_size", 15)
+	sub_lbl.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96, 0.9))
+	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_lbl.visible = false
+	add_child(sub_lbl)
 
 	hide_hint_lbl = Label.new()
 	hide_hint_lbl.text = "[E] Выйти из укрытия   |   [F] Выключить фонарик!"
 	hide_hint_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hide_hint_lbl.offset_top = -55; hide_hint_lbl.offset_bottom = -20
+	hide_hint_lbl.offset_top = -50; hide_hint_lbl.offset_bottom = -18
 	hide_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hide_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide_hint_lbl.visible = false
 	add_child(hide_hint_lbl)
 
-	# Монитор камер CCTV
+	# Монитор CCTV
 	cctv_panel = _make_center_panel(Vector2(760, 510))
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 8)
@@ -156,7 +196,7 @@ func _build_ui() -> void:
 	brow.add_child(close_cctv)
 	cctv_panel.visible = false
 
-	# Оверлей записки
+	# Записка
 	note_panel = _make_center_panel(Vector2(520, 260))
 	var nv := VBoxContainer.new()
 	note_panel.add_child(nv)
@@ -170,6 +210,7 @@ func _build_ui() -> void:
 	var close_note := Button.new()
 	close_note.text = "Закрыть [E / ЛКМ]"
 	close_note.pressed.connect(func():
+		close_note.release_focus()
 		note_panel.visible = false
 		get_tree().paused = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -178,9 +219,9 @@ func _build_ui() -> void:
 	note_panel.visible = false
 
 	# Стартовое меню
-	start_panel = _make_center_panel(Vector2(580, 440))
+	start_panel = _make_center_panel(Vector2(600, 500))
 	var sv := VBoxContainer.new()
-	sv.add_theme_constant_override("separation", 12)
+	sv.add_theme_constant_override("separation", 10)
 	start_panel.add_child(sv)
 	var title := Label.new()
 	title.text = "ТЕНИ В ОКНАХ (2 ЭТАЖА)"
@@ -190,8 +231,10 @@ func _build_ui() -> void:
 
 	var desc := Label.new()
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.text = "Вы заперты в двухэтажном доме. Наблюдатели следят через все 8 окон и могут карабкаться на 2-й этаж или выбивать стекло.\n\nWASD — ходьба | Shift — бег | C/Ctrl — присесть за мебелью\nE — двери, шторы, укрытия, щиток, CCTV-камеры\nR — заколотить окно доской | F — фонарик | M — звук | F11 — экран"
+	desc.text = "Вы заперты в двухэтажном доме. Наблюдатели следят через все 8 окон и карабкаются на 2-й этаж.\nWASD — ходьба | Shift — бег | Пробел — прыжок | C/Ctrl — присесть\nE — двери, шторы, укрытия, щиток, CCTV | R — заколотить окно | F — фонарик | M — звук"
 	sv.add_child(desc)
+
+	_add_settings_controls(sv)
 
 	var diff_row := HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 10)
@@ -207,23 +250,36 @@ func _build_ui() -> void:
 	play_btn.text = "ВОЙТИ В ДОМ"
 	play_btn.custom_minimum_size = Vector2(0, 48)
 	play_btn.pressed.connect(func():
+		play_btn.release_focus()
+		get_viewport().gui_release_focus()
 		start_panel.visible = false
 		emit_signal("start_requested", selected_diff)
 	)
 	sv.add_child(play_btn)
 
 	# Пауза
-	pause_panel = _make_center_panel(Vector2(360, 220))
+	pause_panel = _make_center_panel(Vector2(420, 320))
 	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 12)
+	pv.add_theme_constant_override("separation", 10)
 	pause_panel.add_child(pv)
 	var plbl := Label.new(); plbl.text = "ПАУЗА"; plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plbl.add_theme_font_size_override("font_size", 26)
 	pv.add_child(plbl)
+	_add_settings_controls(pv)
 	var res_btn := Button.new(); res_btn.text = "Продолжить"
-	res_btn.pressed.connect(func(): pause_panel.visible = false; emit_signal("resume_requested"))
+	res_btn.pressed.connect(func():
+		res_btn.release_focus()
+		get_viewport().gui_release_focus()
+		pause_panel.visible = false
+		emit_signal("resume_requested")
+	)
 	var rst_btn := Button.new(); rst_btn.text = "Начать заново"
-	rst_btn.pressed.connect(func(): pause_panel.visible = false; emit_signal("restart_requested"))
+	rst_btn.pressed.connect(func():
+		rst_btn.release_focus()
+		get_viewport().gui_release_focus()
+		pause_panel.visible = false
+		emit_signal("restart_requested")
+	)
 	pv.add_child(res_btn); pv.add_child(rst_btn)
 	pause_panel.visible = false
 
@@ -237,9 +293,38 @@ func _build_ui() -> void:
 	end_reason_lbl = Label.new(); end_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var ret_btn := Button.new(); ret_btn.text = "Играть снова"
 	ret_btn.custom_minimum_size = Vector2(0, 44)
-	ret_btn.pressed.connect(func(): end_panel.visible = false; emit_signal("restart_requested"))
+	ret_btn.pressed.connect(func():
+		ret_btn.release_focus()
+		get_viewport().gui_release_focus()
+		end_panel.visible = false
+		emit_signal("restart_requested")
+	)
 	ev.add_child(end_title_lbl); ev.add_child(end_reason_lbl); ev.add_child(ret_btn)
 	end_panel.visible = false
+
+func _add_settings_controls(parent: Control) -> void:
+	var s_lbl := Label.new()
+	s_lbl.text = "Чувствительность мыши"
+	parent.add_child(s_lbl)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0008
+	slider.max_value = 0.0055
+	slider.step = 0.0002
+	slider.value = GameState.mouse_sensitivity
+	slider.value_changed.connect(func(v: float):
+		GameState.mouse_sensitivity = v
+	)
+	parent.add_child(slider)
+
+	var shad_btn := CheckBox.new()
+	shad_btn.text = "Тени от фонарика (выкл = выше FPS на старых ПК)"
+	shad_btn.button_pressed = GameState.shadows_enabled
+	shad_btn.toggled.connect(func(on: bool):
+		GameState.shadows_enabled = on
+		GameState.notify_settings_changed()
+	)
+	parent.add_child(shad_btn)
 
 func _make_center_panel(min_sz: Vector2) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -253,10 +338,12 @@ func _make_center_panel(min_sz: Vector2) -> PanelContainer:
 func _add_bar(parent: Control, title_str: String) -> ProgressBar:
 	var l := Label.new(); l.text = title_str
 	l.add_theme_font_size_override("font_size", 12)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	var b := ProgressBar.new()
 	b.max_value = 100.0; b.value = 100.0
 	b.custom_minimum_size = Vector2(215, 16)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(b)
 	return b
 
@@ -320,6 +407,11 @@ func _on_warning(txt: String) -> void:
 	warn_lbl.visible = true
 	warn_timer = 3.0
 
+func _on_subtitle(txt: String) -> void:
+	sub_lbl.text = txt
+	sub_lbl.visible = true
+	sub_timer = 2.6
+
 func _on_note_collected(title: String, body: String, total_found: int) -> void:
 	note_title_lbl.text = "%s (%d/%d)" % [title, total_found, GameState.total_notes]
 	note_body_lbl.text = body
@@ -338,6 +430,10 @@ func _process(delta: float) -> void:
 		warn_timer -= delta
 		if warn_timer <= 0.0:
 			warn_lbl.visible = false
+	if sub_timer > 0.0:
+		sub_timer -= delta
+		if sub_timer <= 0.0:
+			sub_lbl.visible = false
 
 	if cctv_open:
 		if GameState.floodlight_cooldown > 0.0:
@@ -349,10 +445,14 @@ func _process(delta: float) -> void:
 
 	var p := GameState.player_ref
 	if not p or not GameState.is_running:
+		cursor_hint_lbl.visible = false
 		return
+
+	cursor_hint_lbl.visible = (not GameState.is_paused and not cctv_open and not note_panel.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
 
 	clock_lbl.text = GameState.get_time_string()
 	stats_lbl.text = "Доски [R]: %d  |  Записки: %d/%d" % [p.boards, GameState.notes_found, GameState.total_notes]
+	stealth_lbl.text = "Статус: " + p.get_stealth_label()
 	bat_bar.value = p.battery
 	stam_bar.value = p.stamina
 

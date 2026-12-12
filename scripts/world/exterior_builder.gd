@@ -7,7 +7,6 @@ func build_exterior(parent: Node3D) -> void:
 	ext.name = "Exterior"
 	parent.add_child(ext)
 
-	# Ночная земля вокруг дома с реальной текстурой forest_ground_04
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(110, 110)
@@ -16,7 +15,6 @@ func build_exterior(parent: Node3D) -> void:
 	ground.material_override = AssetLibrary.get_pbr_material("forest_ground_04", Color(0.06, 0.08, 0.06), Vector2(18, 18), 1.0)
 	ext.add_child(ground)
 
-	# 42 мрачных дерева по периметру
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.11, 0.08, 0.06)
 	trunk_mat.roughness = 1.0
@@ -52,7 +50,6 @@ func build_exterior(parent: Node3D) -> void:
 			cone.material_override = crown_mat
 			tree.add_child(cone)
 
-	# 4 уличные камеры CCTV + реальные модели security_light + прожекторы
 	var cam_configs := [
 		["CAM 01 — Северный двор", "north", Vector3(-5.8, 5.4, -7.45), Vector3(-1.5, 1.3, -9.8)],
 		["CAM 02 — Восточный сад", "east", Vector3(8.45, 5.4, -5.8), Vector3(9.6, 1.6, 0.4)],
@@ -68,7 +65,7 @@ func _add_cctv_station(parent: Node3D, cam_name: String, side_tag: String, cam_p
 	AssetLibrary.instantiate_model_fit("security_light", Vector3(0.45, 0.35, 0.45), parent, cam_pos, 0.0, false)
 
 	var vp := SubViewport.new()
-	vp.size = Vector2i(512, 320)
+	vp.size = Vector2i(480, 300)
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	parent.add_child(vp)
 
@@ -79,7 +76,6 @@ func _add_cctv_station(parent: Node3D, cam_name: String, side_tag: String, cam_p
 	cam.global_position = cam_pos
 	cam.look_at(look_target, Vector3.UP)
 
-	# Инфракрасная слабая подсветка камеры (только для обзора двора)
 	var ir := SpotLight3D.new()
 	ir.light_color = Color(0.55, 0.72, 0.65)
 	ir.light_energy = 0.9
@@ -87,7 +83,6 @@ func _add_cctv_station(parent: Node3D, cam_name: String, side_tag: String, cam_p
 	ir.spot_angle = 52.0
 	cam.add_child(ir)
 
-	# Мощный прожектор-вспышка отпугивания
 	var flood := SpotLight3D.new()
 	flood.light_color = Color(0.95, 0.98, 1.0)
 	flood.light_energy = 0.0
@@ -105,8 +100,8 @@ func _add_cctv_station(parent: Node3D, cam_name: String, side_tag: String, cam_p
 
 func _create_rain(parent: Node3D) -> void:
 	var gp := GPUParticles3D.new()
-	gp.amount = 1400
-	gp.lifetime = 1.3
+	gp.amount = 450
+	gp.lifetime = 1.25
 	gp.visibility_aabb = AABB(Vector3(-24, -2, -24), Vector3(48, 18, 48))
 
 	var pm := ParticleProcessMaterial.new()
@@ -121,7 +116,7 @@ func _create_rain(parent: Node3D) -> void:
 	var drop := BoxMesh.new()
 	drop.size = Vector3(0.025, 0.55, 0.025)
 	var d_mat := StandardMaterial3D.new()
-	d_mat.albedo_color = Color(0.55, 0.68, 0.85, 0.38)
+	d_mat.albedo_color = Color(0.55, 0.68, 0.85, 0.40)
 	d_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	d_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop.material = d_mat
